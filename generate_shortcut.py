@@ -11,7 +11,7 @@ OUT_DIR = PROJECT_DIR / "output"
 OUT_DIR.mkdir(exist_ok=True)
 
 NAME = "GitHub Issue erstellen"
-VERSION = "v8"
+VERSION = "v11"
 UNSIGNED = OUT_DIR / f"{NAME}_unsigned.shortcut"
 SIGNED = OUT_DIR / f"{NAME}.shortcut"
 
@@ -67,8 +67,6 @@ comment_uuid = uid()
 token_uuid = uid()
 repo_uuid = uid()
 title_uuid = uid()
-reset_uuid = uid()
-url_uuid = uid()
 ask_note_uuid = uid()
 body_uuid = uid()
 dict_uuid = uid()
@@ -123,30 +121,7 @@ actions = [
             "CustomOutputName": "Seitentitel",
         },
     },
-    # 4. Ambiente Pipeline-Eingabe auf die Safari-Seite zuruecksetzen (die
-    #    vorherigen Text-Actions haben sie ueberschrieben). Noetig, weil
-    #    properties.safariwebpage KEIN WFInput kennt -- es liest immer nur die
-    #    Ausgabe der direkt vorherigen Action implizit.
-    {
-        "WFWorkflowActionIdentifier": "is.workflow.actions.getvariable",
-        "WFWorkflowActionParameters": {
-            "UUID": reset_uuid,
-            "WFVariable": ext_input(),
-        },
-    },
-    # 5. Seiten-URL -- verifiziert gegen ein echtes Apple/Workflow-Beispiel
-    #    ("Save Quote to Evernote"): properties.safariwebpage setzt NIE WFInput,
-    #    sondern liest ausschliesslich implizit von der vorherigen Action.
-    #    Mit explizitem WFInput (wie zuvor versucht) bleibt das Ergebnis leer.
-    {
-        "WFWorkflowActionIdentifier": "is.workflow.actions.properties.safariwebpage",
-        "WFWorkflowActionParameters": {
-            "UUID": url_uuid,
-            "WFContentItemPropertyName": "Page URL",
-            "CustomOutputName": "Seiten-URL",
-        },
-    },
-    # 6. Optionaler Kommentar.
+    # 4. Optionaler Kommentar.
     {
         "WFWorkflowActionIdentifier": "is.workflow.actions.ask",
         "WFWorkflowActionParameters": {
@@ -157,7 +132,10 @@ actions = [
             "CustomOutputName": "Kommentar",
         },
     },
-    # 6. Issue-Body aus Kommentar + Link zusammensetzen.
+    # 5. Issue-Body aus Kommentar + Link zusammensetzen. Die Safari-Seite wird
+    #    direkt eingebettet (kein getvalueforkey/detect.dictionary/properties.*
+    #    noetig) -- Shortcuts wandelt einen WFSafariWebPageContentItem-Token bei
+    #    Text-Einbettung automatisch in seine URL um. Real-Device-verifiziert.
     {
         "WFWorkflowActionIdentifier": "is.workflow.actions.gettext",
         "WFWorkflowActionParameters": {
@@ -165,7 +143,7 @@ actions = [
             "WFTextActionText": wf_text_with_vars([
                 action_ref(ask_note_uuid, "Kommentar"),
                 "\n\n",
-                action_ref(url_uuid, "Seiten-URL"),
+                ext_input(),
             ]),
             "CustomOutputName": "Issue Body",
         },
