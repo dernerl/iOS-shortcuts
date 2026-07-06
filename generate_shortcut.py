@@ -11,7 +11,7 @@ OUT_DIR = PROJECT_DIR / "output"
 OUT_DIR.mkdir(exist_ok=True)
 
 NAME = "GitHub Issue erstellen"
-VERSION = "v13"
+VERSION = "v14"
 UNSIGNED = OUT_DIR / f"{NAME}_unsigned.shortcut"
 SIGNED = OUT_DIR / f"{NAME}.shortcut"
 
@@ -55,15 +55,17 @@ def dict_str(key, value_token):
 
 
 def dict_array(key, strings):
+    # "Value" is the array directly -- NOT nested under a "WFArrayParameterValueItems"
+    # key. That wrong nesting (copied from an unverified reference) crashed the
+    # Shortcuts app itself on save with "attempt to insert nil object" deep in
+    # WFDictionaryParameterKeyValuePair serializedRepresentation.
     return {
         "WFItemType": 2,
         "WFKey": wf_text(key),
         "WFValue": {
-            "Value": {
-                "WFArrayParameterValueItems": [
-                    {"WFItemType": 0, "WFValue": wf_text(s)} for s in strings
-                ]
-            },
+            "Value": [
+                {"WFItemType": 0, "WFValue": wf_text(s)} for s in strings
+            ],
             "WFSerializationType": "WFArrayParameterState",
         },
     }
