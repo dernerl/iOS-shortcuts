@@ -11,7 +11,7 @@ OUT_DIR = PROJECT_DIR / "output"
 OUT_DIR.mkdir(exist_ok=True)
 
 NAME = "GitHub Issue erstellen"
-VERSION = "v12"
+VERSION = "v13"
 UNSIGNED = OUT_DIR / f"{NAME}_unsigned.shortcut"
 SIGNED = OUT_DIR / f"{NAME}.shortcut"
 
@@ -313,9 +313,14 @@ shortcut = {
     "WFWorkflowMinimumClientVersionString": "900",
     "WFWorkflowHasOutputFallback": False,
     "WFWorkflowHasShortcutInputVariables": True,
+    # Glyph 59708 "uploadArrow" ist Apples eigenes Share-Pfeil-Symbol, dessen
+    # offizielle Synonymliste explizit auch "push" enthaelt (git push) -- der
+    # naechstliegende Single-Icon-Treffer fuer "Share -> GitHub", da das
+    # .shortcut-Format kein Compositing zweier Icons erlaubt. Grau (255) als
+    # neutraler, GitHub-naher Farbton.
     "WFWorkflowIcon": {
-        "WFWorkflowIconGlyphNumber": 59511,
-        "WFWorkflowIconStartColor": 4282601983,
+        "WFWorkflowIconGlyphNumber": 59708,
+        "WFWorkflowIconStartColor": 255,
     },
     "WFWorkflowInputContentItemClasses": ["WFSafariWebPageContentItem", "WFURLContentItem"],
     "WFWorkflowOutputContentItemClasses": [],
