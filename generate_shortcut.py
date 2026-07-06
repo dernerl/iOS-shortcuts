@@ -11,7 +11,7 @@ OUT_DIR = PROJECT_DIR / "output"
 OUT_DIR.mkdir(exist_ok=True)
 
 NAME = "GitHub Issue erstellen"
-VERSION = "v11"
+VERSION = "v12"
 UNSIGNED = OUT_DIR / f"{NAME}_unsigned.shortcut"
 SIGNED = OUT_DIR / f"{NAME}.shortcut"
 
@@ -54,6 +54,21 @@ def dict_str(key, value_token):
     return {"WFItemType": 0, "WFKey": wf_text(key), "WFValue": value_token}
 
 
+def dict_array(key, strings):
+    return {
+        "WFItemType": 2,
+        "WFKey": wf_text(key),
+        "WFValue": {
+            "Value": {
+                "WFArrayParameterValueItems": [
+                    {"WFItemType": 0, "WFValue": wf_text(s)} for s in strings
+                ]
+            },
+            "WFSerializationType": "WFArrayParameterState",
+        },
+    }
+
+
 def cond_var(token):
     """Wraps a variable/action-output token for use as a conditional's WFInput.
     The is.workflow.actions.conditional action needs this extra Type=Variable
@@ -73,6 +88,7 @@ dict_uuid = uid()
 http_uuid = uid()
 issuenum_uuid = uid()
 link_uuid = uid()
+errmsg_uuid = uid()
 if_uuid = uid()
 else_uuid = uid()
 end_uuid = uid()
@@ -158,6 +174,7 @@ actions = [
                     "WFDictionaryFieldValueItems": [
                         dict_str("title", action_ref(title_uuid, "Seitentitel")),
                         dict_str("body", action_ref(body_uuid, "Issue Body")),
+                        dict_array("labels", ["capture"]),
                     ]
                 },
                 "WFSerializationType": "WFDictionaryFieldValue",
@@ -254,13 +271,28 @@ actions = [
             "WFControlFlowMode": 1,
         },
     },
+    # Aussagekraeftige Fehlermeldung statt der rohen JSON-Antwort: GitHub liefert
+    # bei Validierungsfehlern (z.B. fehlendes Label "capture") ein "message"-Feld
+    # wie "Validation Failed" -- dazu einen konkreten Hinweis, was zu tun ist.
+    {
+        "WFWorkflowActionIdentifier": "is.workflow.actions.getvalueforkey",
+        "WFWorkflowActionParameters": {
+            "UUID": errmsg_uuid,
+            "WFInput": action_ref(http_uuid, "Response"),
+            "WFDictionaryKey": "message",
+            "WFGetDictionaryValueType": "Value",
+            "CustomOutputName": "Fehlermeldung",
+        },
+    },
     {
         "WFWorkflowActionIdentifier": "is.workflow.actions.alert",
         "WFWorkflowActionParameters": {
             "UUID": alert_uuid,
             "WFAlertActionTitle": "Fehler beim Erstellen des Issues",
             "WFAlertActionMessage": wf_text_with_vars([
-                action_ref(http_uuid, "Response"),
+                "GitHub: ", action_ref(errmsg_uuid, "Fehlermeldung"),
+                "\n\nFalls das Label \"capture\" im Ziel-Repo noch nicht existiert: "
+                "unter Issues → Labels → New label anlegen.",
             ]),
             "WFAlertActionCancelButtonShown": False,
         },
