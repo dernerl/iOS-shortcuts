@@ -11,7 +11,7 @@ OUT_DIR = PROJECT_DIR / "output"
 OUT_DIR.mkdir(exist_ok=True)
 
 NAME = "GitHub Issue erstellen"
-VERSION = "v7"
+VERSION = "v8"
 UNSIGNED = OUT_DIR / f"{NAME}_unsigned.shortcut"
 SIGNED = OUT_DIR / f"{NAME}.shortcut"
 
@@ -67,7 +67,7 @@ comment_uuid = uid()
 token_uuid = uid()
 repo_uuid = uid()
 title_uuid = uid()
-pagedict_uuid = uid()
+reset_uuid = uid()
 url_uuid = uid()
 ask_note_uuid = uid()
 body_uuid = uid()
@@ -123,25 +123,26 @@ actions = [
             "CustomOutputName": "Seitentitel",
         },
     },
-    # 4. Safari-Seite explizit in ein Dictionary konvertieren -- das ist die in der
-    #    Community etablierte, robuste Methode (kein Rateversuch mehr an einer
-    #    Content-Item-Property, komplett ohne Rueckfrage an den Nutzer).
+    # 4. Ambiente Pipeline-Eingabe auf die Safari-Seite zuruecksetzen (die
+    #    vorherigen Text-Actions haben sie ueberschrieben). Noetig, weil
+    #    properties.safariwebpage KEIN WFInput kennt -- es liest immer nur die
+    #    Ausgabe der direkt vorherigen Action implizit.
     {
-        "WFWorkflowActionIdentifier": "is.workflow.actions.detect.dictionary",
+        "WFWorkflowActionIdentifier": "is.workflow.actions.getvariable",
         "WFWorkflowActionParameters": {
-            "UUID": pagedict_uuid,
-            "WFInput": ext_input(),
-            "CustomOutputName": "Seiten-Dict",
+            "UUID": reset_uuid,
+            "WFVariable": ext_input(),
         },
     },
-    # 5. Seiten-URL aus dem Dictionary -- automatisch, keine Rueckfrage.
+    # 5. Seiten-URL -- verifiziert gegen ein echtes Apple/Workflow-Beispiel
+    #    ("Save Quote to Evernote"): properties.safariwebpage setzt NIE WFInput,
+    #    sondern liest ausschliesslich implizit von der vorherigen Action.
+    #    Mit explizitem WFInput (wie zuvor versucht) bleibt das Ergebnis leer.
     {
-        "WFWorkflowActionIdentifier": "is.workflow.actions.getvalueforkey",
+        "WFWorkflowActionIdentifier": "is.workflow.actions.properties.safariwebpage",
         "WFWorkflowActionParameters": {
             "UUID": url_uuid,
-            "WFInput": action_ref(pagedict_uuid, "Seiten-Dict"),
-            "WFDictionaryKey": "URL",
-            "WFGetDictionaryValueType": "Value",
+            "WFContentItemPropertyName": "Page URL",
             "CustomOutputName": "Seiten-URL",
         },
     },
